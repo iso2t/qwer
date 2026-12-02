@@ -108,7 +108,14 @@ fn<usize[]> displayOrder(Entry[] entries) {
             usize left = start;
             usize right = middle;
             while (left < middle || right < end) {
-                if (left == middle || (right < end && before(entries[order[right]].name, entries[order[left]].name))) {
+                bool takeRight = left == middle;
+                if (!takeRight && right < end) {
+                    // Local indices avoid a full entries snapshot for each computed subscript.
+                    usize leftIndex := order[left];
+                    usize rightIndex := order[right];
+                    takeRight = before(entries[rightIndex].name, entries[leftIndex].name);
+                }
+                if (takeRight) {
                     merged.append(order[right]);
                     right++;
                 } else {
