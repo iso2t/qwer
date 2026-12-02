@@ -1,0 +1,113 @@
+using Console : eprint, eprintln;
+using Listing : Entry, display, sizeText;
+using Platform : openDirectory, nextEntry, closeDirectory, readMetadata, entryName, accountName, errorMessage,
+                 fileMode, fileSize, linkCount, modifiedTime, enableColors, programName, stopAtOperand, windowsOptions, writeBytes;
+using Strings : encodeUtf8;
+
+typedef<struct> Options {
+    pub string path, pub bool all, pub bool longFormat, pub bool human, pub bool colors;
+}
+
+fn invalidOption(char flag) {
+    unsigned int<8>[] program := programName();
+    unsigned int<8>[] bytes := encodeUtf8(flag::str);
+    writeBytes(program, true);
+    if (windowsOptions()) {
+        eprint(": unknown option -- ");
+        writeBytes(bytes, true);
+        eprintln();
+    } else {
+        // getopt reports the offending option byte in the C locale.
+        eprint(": invalid option -- '");
+        writeBytes([bytes[0]], true);
+        eprintln("'");
+    }
+    eprint("usage: ");
+    writeBytes(program, true);
+    eprintln(" [-alhn] [path]");
+}
+
+fn<Options?> parseOptions(string[] args) {
+    Options options = {".", false, false, false, enableColors()};
+    bool scanning = true;
+    bool havePath = false;
+    bool stopAtPath := stopAtOperand();
+    for (string arg <- args) {
+        if (scanning && arg == "--") {
+            scanning = false;
+        } else if (scanning && arg.startsWith("-") && arg::size > 1) {
+            for (usize i <- 1..arg::size) {
+                char flag := arg.charAt(i);
+                if (flag == 'a') options.all = true;
+                else if (flag == 'l') options.longFormat = true;
+                else if (flag == 'h') options.human = true;
+                else if (flag == 'n') options.colors = false;
+                else {
+                    invalidOption(flag);
+                    return null;
+                }
+            }
+        } else if (!havePath) {
+            options.path = arg;
+            havePath = true;
+            if (stopAtPath) scanning = false;
+        }
+    }
+    return options;
+}
+
+fn reportError(int code) {
+    eprint(": ");
+    writeBytes(errorMessage(code), true);
+    eprintln();
+}
+fn<Entry?> inspect(unsigned int<8>[] name, Options options) {
+    Entry item = {name, 0, "", [], [], "", ""};
+    int error := readMetadata(options.longFormat);
+    if (error != 0) {
+        if (options.longFormat || options.colors) {
+            writeBytes(name, true);
+            reportError(error);
+            return null;
+        }
+        return item;
+    }
+    item.mode = fileMode();
+    if (options.longFormat) {
+        item.links = linkCount()::str;
+        item.owner = accountName(false);
+        item.group = accountName(true);
+        item.size = sizeText(fileSize(), options.human);
+        item.modified = modifiedTime();
+    }
+    return item;
+}
+pub fn<int> main(string[] args) {
+    Options? options := parseOptions(args);
+    if (options == null) return 1;
+    int error := openDirectory(options.path);
+    if (error != 0) {
+        eprint("opendir");
+        reportError(error);
+        return 1;
+    }
+
+    Entry[] entries = [];
+    int status = nextEntry();
+    while (status > 0) {
+        unsigned int<8>[] name := entryName();
+        if (options.all || (name[0] -> int) != '.'.toInt()) {
+            Entry? item := inspect(name, options);
+            if (item != null) entries.append(item);
+        }
+        status = nextEntry();
+    }
+    closeDirectory();
+    if (status < 0) {
+        eprint("readdir");
+        reportError(-status);
+        return 1;
+    }
+    display(entries, options.longFormat, options.colors);
+    return 0;
+}
