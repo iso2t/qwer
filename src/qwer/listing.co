@@ -1,6 +1,6 @@
 using Console : print, println;
-using Platform : writeBytes;
 using Strings : decodeUtf8;
+using platform : writeBytes;
 
 pub typedef<struct> Entry {
     pub unsigned int<8>[] name, pub int mode, pub string links,

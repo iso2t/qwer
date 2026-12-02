@@ -1,11 +1,16 @@
 using Console : eprint, eprintln;
-using Listing : Entry, display, sizeText;
-using Platform : openDirectory, nextEntry, closeDirectory, readMetadata, entryName, accountName, errorMessage,
-                 fileMode, fileSize, linkCount, modifiedTime, enableColors, programName, stopAtOperand, windowsOptions, writeBytes;
 using Strings : encodeUtf8;
+using listing : Entry, display, sizeText;
+using platform : *;
 
 typedef<struct> Options {
-    pub string path, pub bool all, pub bool longFormat, pub bool human, pub bool colors;
+    pub {
+		string path, 
+		bool all, 
+		bool longFormat, 
+		bool human, 
+		bool colors;
+	}
 }
 
 fn invalidOption(char flag) {

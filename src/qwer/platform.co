@@ -1,7 +1,7 @@
 using Strings : decodeUtf8, encodeUtf8;
 
 interop<C> {
-    #include "platform.h"
+    #include "include/platform.h"
 }
 
 fn<int> openNative(final unsigned int<8>[] pathBytes) = interop<C> {
