@@ -66,6 +66,7 @@ fn reportError(int code) {
     writeBytes(errorMessage(code), true);
     eprintln();
 }
+
 fn<Entry?> inspect(unsigned int<8>[] name, Options options) {
     Entry item = {name, 0, "", [], [], "", ""};
     int error := readMetadata(options.longFormat);
@@ -87,6 +88,7 @@ fn<Entry?> inspect(unsigned int<8>[] name, Options options) {
     }
     return item;
 }
+
 pub fn<int> main(string[] args) {
     Options? options := parseOptions(args);
     if (options == null) return 1;

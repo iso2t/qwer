@@ -3,11 +3,25 @@ using Strings : decodeUtf8;
 using platform : writeBytes;
 
 pub typedef<struct> Entry {
-    pub unsigned int<8>[] name, pub int mode, pub string links,
-    pub unsigned int<8>[] owner, pub unsigned int<8>[] group,
-    pub string size, pub string modified;
+    pub {
+        unsigned int<8>[] name, 
+        int mode, 
+        string links,
+        unsigned int<8>[] owner, 
+        unsigned int<8>[] group,
+        string size, 
+        string modified;
+    }
 }
-typedef<struct> Widths { pub usize links, pub usize owner, pub usize group, pub usize size; }
+
+typedef<struct> Widths { 
+    pub {
+        usize links, 
+        usize owner, 
+        usize group, 
+        usize size;
+    } 
+}
 
 // The Linux and MinGW stat modes use the POSIX file type and rwx bit positions.
 fn<string> kind(int mode) {
@@ -20,6 +34,7 @@ fn<string> kind(int mode) {
     if (type == 0o140000) return "s";
     return "-";
 }
+
 fn<string> permissions(int mode) {
     string result = kind(mode);
     int mask = 0o400;
@@ -30,6 +45,7 @@ fn<string> permissions(int mode) {
     }
     return result;
 }
+
 fn<string> colorCode(int mode, string escape) {
     string type := kind(mode);
     if (type == "d") return #"{escape}[1;34m";
@@ -47,6 +63,7 @@ fn<int<64>> roundRatio(int<64> value, int<64> divisor) {
     if (twiceRemainder > divisor || (twiceRemainder == divisor && whole % 2 != 0)) return whole + 1;
     return whole;
 }
+
 pub fn<string> sizeText(int<64> bytes, bool human) {
     if (!human) return bytes::str;
     string[] units := ["B", "K", "M", "G", "T", "P"];
@@ -70,6 +87,7 @@ fn<int> foldAscii(int byte) {
     if (byte >= 'A'.toInt() && byte <= 'Z'.toInt()) return byte + ('a'.toInt() - 'A'.toInt());
     return byte;
 }
+
 fn<bool> before(unsigned int<8>[] left, unsigned int<8>[] right) {
     int caseOrder = 0;
     usize length := if (left::size < right::size) left::size else right::size;
@@ -85,7 +103,9 @@ fn<bool> before(unsigned int<8>[] left, unsigned int<8>[] right) {
     if (left::size != right::size) return left::size < right::size;
     return caseOrder < 0;
 }
+
 fn<usize> smaller(usize left, usize right) = if (left < right) left else right;
+
 fn<usize> larger(usize left, usize right) = if (left > right) left else right;
 
 fn<usize[]> displayOrder(Entry[] entries) {
@@ -140,16 +160,20 @@ fn<string> spaces(usize count) {
     for (usize i <- 0..count) text = #"{text} ";
     return text;
 }
+
 fn<string> padLeft(string text, usize width) = #"{spaces(width - text::size)}{text}";
+
 fn<string> padRight(string text, usize width) = #"{text}{spaces(width - text::size)}";
 
 fn printHeader(Widths w, string mode, string links, string owner, string group, string size, string time, string name) {
     println(#"{padRight(mode, 10)} {padLeft(links, w.links)} {padRight(owner, w.owner)} {padRight(group, w.group)} {padLeft(size, w.size)} {padRight(time, 12)} {name}");
 }
+
 fn printAccount(unsigned int<8>[] name, usize width) {
     writeBytes(name, false);
     print(#"{spaces(width - name::size)} ");
 }
+
 pub fn display(Entry[] entries, bool longFormat, bool colors) {
     if (entries::size == 0) return;
     Widths widths = {5, 4, 5, 4};

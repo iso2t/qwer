@@ -7,29 +7,42 @@ interop<C> {
 fn<int> openNative(final unsigned int<8>[] pathBytes) = interop<C> {
     return open_dir(pathBytes.data, pathBytes.size - 1);
 };
+
 pub fn<int> openDirectory(string path) {
     unsigned int<8>[] bytes = encodeUtf8(path);
     bytes.append(0);
     return openNative(bytes);
 }
+
 pub fn<int> nextEntry() = interop<C>("next_entry");
+
 pub fn<void> closeDirectory() = interop<C>("close_dir");
+
 pub fn<int> readMetadata(bool details) = interop<C> { return read_stat(details); };
+
 pub fn<int> fileMode() = interop<C> { return metadata.st_mode; };
+
 pub fn<int<64>> fileSize() = interop<C> { return metadata.st_size; };
+
 pub fn<unsigned int<64>> linkCount() = interop<C> { return metadata.st_nlink; };
+
 pub fn<bool> enableColors() = interop<C> { return enable_color() != 0; };
 
 fn<usize> nameLength() = interop<C> { return expose(entry_name); };
+
 fn<usize> accountLength(bool group) = interop<C> { return account(group); };
+
 fn<usize> errorLength(int code) = interop<C> { return expose(strerror(code)); };
+
 fn<usize> programLength() = interop<C> { return expose(invocation_name()); };
+
 fn<usize> modifiedLength() = interop<C> {
     static char formatted[64];
     time_t seconds = (time_t)metadata.st_mtime;
     struct tm *local = localtime(&seconds);
     return expose(local && strftime(formatted, sizeof(formatted), "%b %d %H:%M", local) ? formatted : "??? ?? ??:??");
 };
+
 fn<unsigned int<8>> byteAt(usize index) = interop<C> { return text[index]; };
 
 fn<unsigned int<8>[]> copyBytes(usize length) {
@@ -38,15 +51,21 @@ fn<unsigned int<8>[]> copyBytes(usize length) {
     for (usize i <- 0..length) bytes.append(byteAt(i));
     return bytes;
 }
+
 pub fn<unsigned int<8>[]> entryName() = copyBytes(nameLength());
+
 pub fn<unsigned int<8>[]> accountName(bool group) = copyBytes(accountLength(group));
+
 pub fn<unsigned int<8>[]> errorMessage(int code) = copyBytes(errorLength(code));
+
 pub fn<unsigned int<8>[]> programName() = copyBytes(programLength());
+
 pub fn<string> modifiedTime() = decodeUtf8(copyBytes(modifiedLength())) ?: "??? ?? ??:??";
 
 fn<bool> writeNative(final unsigned int<8>[] bytes, bool errorStream) = interop<C> {
     return write_bytes(bytes.data, bytes.size, errorStream) != 0;
 };
+
 pub fn writeBytes(unsigned int<8>[] bytes, bool errorStream) {
     if (!writeNative(bytes, errorStream)) exit(1);
 }
